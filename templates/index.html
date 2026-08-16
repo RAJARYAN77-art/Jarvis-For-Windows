@@ -1,0 +1,132 @@
+<!doctype html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>JARVIS OS — Windows Desktop Agent</title>
+<link rel="stylesheet" href="/static/style.css">
+</head>
+<body>
+<div class="app-shell">
+<header class="topbar">
+  <div class="brand">JARVIS <span>OS</span></div>
+  <div class="status"><i></i> CORE · WINDOWS · LOCAL</div>
+  <div id="clock">--:--:--</div>
+</header>
+
+<main class="grid">
+<section class="card hero">
+  <div class="card-title">JARVIS DESKTOP AGENT <span id="platform">CONNECTING</span></div>
+  <h1>Speak. <b>Authorize.</b> Execute.</h1>
+  <p>Browser control, applications, files, terminal, screenshots, keyboard/mouse, web search, local voice and Markdown memory — guarded by explicit permissions.</p>
+  <div class="chips"><span>ALLOW / DENY</span><span>LOCAL-FIRST</span><span>NO BACKGROUND EXECUTION</span></div>
+</section>
+
+<section class="card permissions">
+  <div class="card-title">PERMISSION CENTER <span id="permissionState">LOCKED</span></div>
+  <div id="permissionsList" class="permission-grid"></div>
+  <button class="danger" onclick="resetPermissions()">RESET ALL PERMISSIONS</button>
+</section>
+
+<section class="card vitals">
+  <div class="card-title">SYSTEM VITALS <span>LIVE</span></div>
+  <div class="metric"><label>CPU</label><strong id="cpu">0%</strong><div class="bar"><em id="cpuBar"></em></div></div>
+  <div class="metric"><label>MEMORY</label><strong id="mem">0%</strong><div class="bar"><em id="memBar"></em></div></div>
+  <div class="metric"><label>DISK</label><strong id="disk">0%</strong><div class="bar"><em id="diskBar"></em></div></div>
+</section>
+
+<section class="card intelligence">
+  <div class="card-title">WINDOWS INTELLIGENCE <span id="hardwareState">LIVE</span></div>
+  <div class="sys-grid">
+    <div><label>BATTERY</label><strong id="battery">—</strong><small id="batteryState">—</small></div>
+    <div><label>GPU</label><strong id="gpuLoad">—</strong><small id="gpuName">—</small></div>
+    <div><label>CPU</label><strong id="cpuLoad">—</strong><small id="cpuFreq">—</small></div>
+    <div><label>RAM</label><strong id="ramUsed">—</strong><small id="ramDetail">—</small></div>
+    <div><label>UPTIME</label><strong id="uptime">—</strong><small>since boot</small></div>
+    <div><label>PROCESSES</label><strong id="processCount">—</strong><small>read-only view</small></div>
+  </div>
+  <button onclick="runCommand('task manager')">VIEW PROCESS SNAPSHOT</button>
+</section>
+
+<section class="card command">
+  <div class="card-title">COMMAND DECK <span>ROUTE → AUTHORIZE → EXECUTE</span></div>
+  <div class="quick">
+    <button onclick="runCommand('open chatgpt on the browser')">CHATGPT</button>
+    <button onclick="runCommand('open google')">GOOGLE</button>
+    <button onclick="runCommand('launch notepad')">NOTEPAD</button>
+    <button onclick="runCommand('screenshot')">SCREENSHOT</button>
+    <button onclick="runCommand('system status')">SYSTEM</button>
+    <button onclick="runCommand('battery')">BATTERY</button>
+    <button onclick="runCommand('gpu usage')">GPU</button>
+    <button onclick="runCommand('task manager')">PROCESSES</button>
+    <button onclick="runCommand('help')">HELP</button>
+  </div>
+  <div class="terminal" id="terminal"><div>&gt; JARVIS CORE ONLINE_</div><div>&gt; Awaiting command...</div></div>
+  <div class="command-row">
+    <input id="commandInput" placeholder="open chatgpt · search web for ... · terminal ..." onkeydown="if(event.key==='Enter')sendCommand()">
+    <button class="primary" onclick="sendCommand()">RUN</button>
+  </div>
+</section>
+
+<section class="card voice">
+  <div class="card-title">VOICE <span id="voiceStatus">BROWSER STT · LOCAL TTS</span></div>
+  <div class="wave" id="wave"></div>
+  <div class="voice-actions">
+    <button class="mic" onclick="toggleVoice()">● SPEAK COMMAND</button>
+    <button onclick="speakLast()">LOCAL TTS</button>
+  </div>
+  <p>Browser speech recognition is the fallback. Local TTS uses pyttsx3. Optional local STT uses faster-whisper.</p>
+</section>
+
+<section class="card files">
+  <div class="card-title">FILE MANAGER <span>GUARDED</span></div>
+  <div class="file-actions">
+    <input id="filePath" placeholder="C:\\Users\\YourName\\Desktop">
+    <button onclick="runCommand('list files '+document.getElementById('filePath').value)">LIST</button>
+    <button onclick="runCommand('read file '+document.getElementById('filePath').value)">READ</button>
+  </div>
+  <div class="small-help">Delete: <code>delete file &lt;path&gt;</code> · Move: <code>move file &lt;src&gt; -&gt; &lt;dst&gt;</code></div>
+</section>
+
+<section class="card vault">
+  <div class="card-title">VAULT · MARKDOWN MEMORY <span id="noteCount">0 NOTES</span></div>
+  <div class="vault-controls">
+    <input id="noteTitle" placeholder="Note title">
+    <select id="noteFolder"><option value="raw">raw</option><option value="wiki">wiki</option><option value="outputs">outputs</option></select>
+    <textarea id="noteBody" placeholder="Write memory, report, plan..."></textarea>
+    <button class="primary" onclick="saveNote()">SAVE TO VAULT</button>
+  </div>
+  <div id="notes" class="notes"></div>
+</section>
+
+<section class="card graph">
+  <div class="card-title">GRAPH VIEW <span>LINKED NOTES</span></div>
+  <canvas id="graphCanvas"></canvas>
+</section>
+
+<section class="card skills">
+  <div class="card-title">SKILLS <span>LOCAL MODULES</span></div>
+  <div id="skillsList"></div>
+</section>
+</main>
+
+<footer>JARVIS OS · SPEAK · ROUTE · AUTHORIZE · EXECUTE · REMEMBER</footer>
+</div>
+
+<div id="confirmModal" class="modal hidden">
+  <div class="modal-box">
+    <div class="modal-title">PERMISSION REQUIRED</div>
+    <div class="modal-cap" id="confirmCapability">SYSTEM ACTION</div>
+    <p id="confirmDescription"></p>
+    <pre id="confirmDetails"></pre>
+    <label class="remember"><input type="checkbox" id="rememberPermission"> Remember this Allow decision for this capability</label>
+    <div class="modal-actions">
+      <button class="deny" onclick="decidePermission(false)">DENY</button>
+      <button class="allow" onclick="decidePermission(true)">ALLOW</button>
+    </div>
+  </div>
+</div>
+
+<script src="/static/app.js"></script>
+</body>
+</html>

@@ -1,0 +1,8 @@
+Flask>=3.0,<4
+psutil>=5.9
+pyautogui>=0.9.54
+pyperclip>=1.8
+pyttsx3>=2.90
+numpy>=1.26
+# Optional offline speech-to-text. Large dependency; install when local STT is needed.
+faster-whisper>=1.1
